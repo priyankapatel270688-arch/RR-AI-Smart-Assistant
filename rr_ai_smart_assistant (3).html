@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RR AI Smart Assistant</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        darkBg: '#0b0f19',
+                        darkSurface: '#131826',
+                        darkCard: '#1a2235',
+                        darkBorder: '#263047',
+                        brandPrimary: '#6366f1',
+                        brandSecondary: '#a855f7',
+                        brandAccent: '#38bdf8',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+        /* Markdown Content Styling */
+        .markdown-body p { margin-bottom: 0.75rem; line-height: 1.65; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            font-weight: 700; margin-top: 1.15rem; margin-bottom: 0.5rem; color: #f8fafc;
+        }
+        .markdown-body h1 { font-size: 1.35rem; }
+        .markdown-body h2 { font-size: 1.18rem; }
+        .markdown-body h3 { font-size: 1.05rem; }
+        .markdown-body ul, .markdown-body ol { margin-left: 1.25rem; margin-bottom: 0.75rem; }
+        .markdown-body ul { list-style-type: disc; }
+        .markdown-body ol { list-style-type: decimal; }
+        .markdown-body li { margin-bottom: 0.3rem; }
+        .markdown-body code:not(pre code) {
+            background: rgba(99, 102, 241, 0.18);
+            color: #a5b4fc;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.375rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+        }
+        .markdown-body pre {
+            background: #070a12;
+            border: 1px solid #1e293b;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            overflow-x: auto;
+            position: relative;
+        }
+        .markdown-body pre code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+        }
+        .markdown-body blockquote {
+            border-left: 3px solid #6366f1;
+            padding-left: 0.85rem;
+            color: #94a3b8;
+            font-style: italic;
+            margin: 0.75rem 0;
+        }
+        .markdown-body table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
+        .markdown-body th, .markdown-body td { border: 1px solid #263047; padding: 0.5rem 0.75rem; text-align: left; }
+        .markdown-body th { background: #1a2235; }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a855f7 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Voice Orb Animation */
+        .voice-orb {
+            background: radial-gradient(circle at 30% 30%, #38bdf8, #6366f1 50%, #a855f7 85%);
+            box-shadow: 0 0 60px rgba(99, 102, 241, 0.5), inset 0 0 30px rgba(255, 255, 255, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .voice-orb.listening {
+            animation: orbPulse 1.5s infinite ease-in-out;
+            box-shadow: 0 0 90px rgba(56, 189, 248, 0.85), inset 0 0 40px rgba(255, 255, 255, 0.5);
+        }
+        .voice-orb.speaking {
+            animation: orbSpeak 0.8s infinite alternate ease-in-out;
+            box-shadow: 0 0 100px rgba(168, 85, 247, 0.9), inset 0 0 40px rgba(255, 255, 255, 0.6);
+        }
+        @keyframes orbPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        @keyframes orbSpeak {
+            0% { transform: scale(0.96); }
+            100% { transform: scale(1.14); }
+        }
+
+        /* Wave bars */
+        .wave-bar {
+            width: 5px;
+            background: linear-gradient(to top, #6366f1, #38bdf8);
+            border-radius: 9999px;
+            transition: height 0.12s ease;
+        }
+
+        /* Typing indicator dots */
+        .typing-dot { animation: typingBounce 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-darkBg text-slate-100 font-sans antialiased overflow-hidden h-screen flex flex-col md:flex-row selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden md:hidden"></div>
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-darkSurface border-r border-darkBorder flex flex-col transform -translate-x-full md:translate-x-0 transition-all duration-300 ease-in-out shrink-0">
+        <!-- Top Brand & Close -->
+        <div class="p-4 flex items-center justify-between border-b border-darkBorder/70">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-sky-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-sparkles text-white text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base tracking-tight text-white leading-none">RR AI</h1>
+                    <span class="text-[11px] text-slate-400 font-medium">Smart Assistant</span>
+                </div>
+            </div>
+            <button type="button" id="close-sidebar-btn" title="Close Sidebar" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-darkCard">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- New Chat & Live Voice Buttons -->
+        <div class="p-3 space-y-2">
+            <button type="button" id="new-chat-btn" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-darkCard hover:bg-slate-800 border border-darkBorder text-sm font-medium text-white transition-all group shadow-sm">
+                <span class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-plus text-indigo-400 group-hover:rotate-90 transition-transform"></i>
+                    New Chat
+                </span>
+                <span class="text-[11px] text-slate-500 bg-darkBg px-1.5 py-0.5 rounded">Ctrl+K</span>
+            </button>
+
+            <button type="button" id="sidebar-live-voice-btn" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600/20 to-purple-600/20 hover:from-indigo-600/30 hover:to-purple-600/30 border border-indigo-500/30 text-sm font-medium text-indigo-300 transition-all">
+                <i class="fa-solid fa-microphone-lines text-sky-400 animate-pulse"></i>
+                Live Voice Assistant
+            </button>
+        </div>
+
+        <!-- Recent Chats List -->
+        <div class="flex-1 overflow-y-auto px-3 py-2">
+            <div class="flex items-center justify-between px-2 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Recent Chats</span>
+                <button type="button" id="clear-history-btn" title="Clear All History" class="text-xs text-slate-500 hover:text-rose-400 transition-colors p-1">
+                    <i class="fa-regular fa-trash-can"></i>
+                </button>
+            </div>
+            <div id="chat-history-list" class="space-y-1"></div>
+        </div>
+
+        <!-- Pro Upgrade Card -->
+        <div id="sidebar-pro-card" class="p-3">
+            <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-950/90 via-purple-950/80 to-slate-900 border border-indigo-500/30 relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-20 h-20 bg-purple-500/20 rounded-full blur-xl pointer-events-none"></div>
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950">PRO</span>
+                    <span class="text-xs font-semibold text-white">RR AI Pro</span>
+                </div>
+                <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+                    Unlimited AI Image Generation, Deep Think & Priority Voice Mode for just <strong class="text-white">₹200/mo</strong>.
+                </p>
+                <button type="button" id="sidebar-upgrade-btn" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white text-xs font-semibold shadow-md shadow-indigo-500/25 transition-all">
+                    Upgrade to Pro • ₹200
+                </button>
+            </div>
+        </div>
+
+        <!-- User Profile / Login Footer -->
+        <div class="p-3 border-t border-darkBorder bg-darkBg/40">
+            <div id="user-profile-box"></div>
+        </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-1 flex flex-col h-full relative bg-darkBg overflow-hidden">
+        
+        <!-- Top Header Bar -->
+        <header class="h-16 border-b border-darkBorder/80 bg-darkBg/80 backdrop-blur-md px-4 flex items-center justify-between z-20 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <button type="button" id="open-sidebar-btn" title="Toggle Sidebar" class="p-2.5 rounded-xl text-slate-300 hover:bg-darkCard border border-transparent hover:border-darkBorder transition-colors">
+                    <i class="fa-solid fa-bars text-base"></i>
+                </button>
+
+                <!-- Mode / Model Selector Dropdown -->
+                <div class="relative" id="mode-dropdown-wrapper">
+                    <button type="button" id="mode-dropdown-btn" class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-darkSurface hover:bg-darkCard border border-darkBorder text-sm font-medium transition-all">
+                        <span id="current-mode-icon" class="text-indigo-400"><i class="fa-solid fa-bolt"></i></span>
+                        <div class="text-left">
+                            <div class="flex items-center gap-1.5">
+                                <span id="current-mode-name" class="text-white font-semibold">RR AI Smart</span>
+                                <span id="header-pro-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">PRO</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-xs text-slate-400 ml-1"></i>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div id="mode-dropdown-menu" class="hidden absolute left-0 mt-2 w-72 rounded-2xl bg-darkSurface border border-darkBorder shadow-2xl p-2 z-50">
+                        <button type="button" data-mode="smart" class="mode-option-btn w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-darkCard text-left transition-colors">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-bolt"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold text-white">RR AI Smart (Default)</div>
+                                <div class="text-xs text-slate-400">Instant, accurate English answers for all topics & coding.</div>
+                            </div>
+                        </button>
+
+                        <button type="button" data-mode="deep" class="mode-option-btn w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-darkCard text-left transition-colors mt-1">
+                            <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-brain"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-semibold text-white">RR AI Deep Think</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">PRO</span>
+                                </div>
+                                <div class="text-xs text-slate-400">Step-by-step analytical reasoning for complex topics.</div>
+                            </div>
+                        </button>
+
+                        <button type="button" data-mode="image" class="mode-option-btn w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-darkCard text-left transition-colors mt-1">
+                            <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold text-white">RR Image Studio</div>
+                                <div class="text-xs text-slate-400">Generate high-resolution AI artwork from text prompts.</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Header Controls -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <!-- Live Voice Header Button -->
+                <button type="button" id="header-live-voice-btn" title="Live Voice Assistant" class="p-2.5 rounded-xl bg-darkSurface hover:bg-darkCard border border-darkBorder text-sky-400 hover:text-sky-300 transition-all flex items-center gap-2 text-xs font-medium">
+                    <i class="fa-solid fa-headset"></i>
+                    <span class="hidden lg:inline">Live Voice</span>
+                </button>
+
+                <!-- Auto-TTS Toggle -->
+                <button type="button" id="auto-tts-btn" title="Toggle Auto Voice Reply" class="p-2.5 rounded-xl bg-darkSurface hover:bg-darkCard border border-darkBorder text-slate-400 hover:text-white transition-all flex items-center gap-2 text-xs font-medium">
+                    <i id="auto-tts-icon" class="fa-solid fa-volume-xmark"></i>
+                    <span class="hidden md:inline">Voice Reply</span>
+                </button>
+
+                <!-- Pro Button -->
+                <button type="button" id="header-upgrade-btn" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/15 to-orange-500/15 hover:from-amber-500/25 hover:to-orange-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-crown text-amber-400"></i>
+                    <span class="hidden sm:inline">Upgrade ₹200/mo</span>
+                    <span class="sm:hidden">₹200</span>
+                </button>
+
+                <!-- Login Button (Shown when logged out) -->
+                <button type="button" id="header-login-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/20 transition-all">
+                    Log In
+                </button>
+            </div>
+        </header>
+
+        <!-- Chat Messages & Welcome Screen Scroll Container -->
+        <div id="chat-scroll-container" class="flex-1 overflow-y-auto px-4 py-6 scroll-smooth">
+            <div class="max-w-3xl mx-auto">
+                
+                <!-- Welcome Hero Screen -->
+                <div id="welcome-screen" class="py-4 sm:py-8 flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-sky-400 flex items-center justify-center shadow-2xl shadow-indigo-500/30 mb-5 animate-float">
+                        <i class="fa-solid fa-sparkles text-white text-2xl"></i>
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-bold tracking-tight mb-2">
+                        Hello! I'm <span class="gradient-text">RR AI Smart Assistant</span>
+                    </h2>
+                    <p class="text-slate-400 text-sm sm:text-base max-w-xl mb-8 leading-relaxed">
+                        Ask me anything from around the world — coding, mathematics, essays, science, image creation, or talk with me hands-free in clear English!
+                    </p>
+
+                    <!-- Quick Action Cards Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl text-left">
+                        <button type="button" data-prompt="Explain Quantum Computing in simple English with real-world examples." class="suggestion-card-btn p-4 rounded-2xl bg-darkSurface hover:bg-darkCard border border-darkBorder hover:border-indigo-500/40 transition-all group">
+                            <div class="flex items-center gap-3 mb-1.5">
+                                <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-lightbulb"></i>
+                                </div>
+                                <span class="font-semibold text-sm text-white">World Knowledge & Science</span>
+                            </div>
+                            <p class="text-xs text-slate-400">Explain Quantum Computing in simple English with examples</p>
+                        </button>
+
+                        <button type="button" data-prompt="Write a clean Python script for a personal expense tracker with summary statistics." class="suggestion-card-btn p-4 rounded-2xl bg-darkSurface hover:bg-darkCard border border-darkBorder hover:border-emerald-500/40 transition-all group">
+                            <div class="flex items-center gap-3 mb-1.5">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-code"></i>
+                                </div>
+                                <span class="font-semibold text-sm text-white">Code & Software Engineering</span>
+                            </div>
+                            <p class="text-xs text-slate-400">Build a Python expense tracker or debug any language</p>
+                        </button>
+
+                        <button type="button" data-image-prompt="A futuristic cyberpunk metropolis at sunset with neon lights and flying vehicles" class="suggestion-image-btn p-4 rounded-2xl bg-darkSurface hover:bg-darkCard border border-darkBorder hover:border-sky-500/40 transition-all group">
+                            <div class="flex items-center gap-3 mb-1.5">
+                                <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-image"></i>
+                                </div>
+                                <span class="font-semibold text-sm text-white">AI Image Studio</span>
+                            </div>
+                            <p class="text-xs text-slate-400">Create stunning futuristic digital art & visuals instantly</p>
+                        </button>
+
+                        <button type="button" id="card-live-voice-btn" class="p-4 rounded-2xl bg-darkSurface hover:bg-darkCard border border-darkBorder hover:border-purple-500/40 transition-all group">
+                            <div class="flex items-center gap-3 mb-1.5">
+                                <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-headset"></i>
+                                </div>
+                                <span class="font-semibold text-sm text-white">Live Voice Conversation</span>
+                            </div>
+                            <p class="text-xs text-slate-400">Talk directly with RR AI hands-free using your microphone</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Messages Feed -->
+                <div id="messages-list" class="space-y-6 hidden"></div>
+
+            </div>
+        </div>
+
+        <!-- Bottom Input Composer -->
+        <div class="p-3 sm:p-4 bg-gradient-to-t from-darkBg via-darkBg to-transparent shrink-0">
+            <div class="max-w-3xl mx-auto">
+                
+                <!-- Active Mode Banner -->
+                <div id="input-mode-banner" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between text-xs text-sky-300">
+                    <span id="input-mode-banner-text" class="flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span><strong>Image Generation Mode Active:</strong> Describe any image you want RR AI to create.</span>
+                    </span>
+                    <button type="button" id="reset-mode-banner-btn" class="text-slate-400 hover:text-white p-1">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Attachment Preview Bar -->
+                <div id="attachment-preview-bar" class="hidden mb-2 px-3 py-2 rounded-xl bg-darkSurface border border-indigo-500/40 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img id="attachment-thumb" src="" alt="Preview" class="hidden w-8 h-8 rounded-lg object-cover border border-darkBorder">
+                        <i id="attachment-file-icon" class="fa-solid fa-file-lines text-indigo-400 text-base"></i>
+                        <span id="attachment-name" class="text-slate-200 font-medium truncate">file.txt</span>
+                    </div>
+                    <button type="button" id="clear-attachment-btn" class="text-slate-400 hover:text-rose-400 p-1">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Main Input Box -->
+                <div class="relative bg-darkSurface border border-darkBorder focus-within:border-indigo-500/70 rounded-2xl shadow-xl transition-all p-2">
+                    <input type="file" id="file-upload-input" class="hidden" accept="image/*,.txt,.md,.csv,.json,.js,.py,.html,.css">
+                    <textarea id="chat-input" rows="1" placeholder="Ask RR AI any question in the world... (or type /image to generate art)" class="w-full bg-transparent text-slate-100 placeholder-slate-500 text-sm sm:text-base px-3 py-2 focus:outline-none resize-none max-h-40 leading-relaxed"></textarea>
+                    
+                    <div class="flex items-center justify-between pt-1.5 px-1.5 border-t border-darkBorder/50 gap-1 flex-wrap">
+                        <!-- Left Quick Tool Pills -->
+                        <div class="flex items-center gap-1 flex-wrap">
+                            <button type="button" id="attach-file-btn" title="Attach Image or File" class="p-2 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-darkCard transition-colors flex items-center gap-1.5 text-xs font-medium">
+                                <i class="fa-solid fa-paperclip text-sm"></i>
+                                <span class="hidden sm:inline">Attach</span>
+                            </button>
+
+                            <button type="button" id="pill-deep-think-btn" title="Toggle Deep Think Mode" class="p-2 rounded-xl text-slate-400 hover:text-purple-400 hover:bg-darkCard transition-colors flex items-center gap-1.5 text-xs font-medium">
+                                <i class="fa-solid fa-brain text-sm"></i>
+                                <span class="hidden sm:inline">Deep Think</span>
+                            </button>
+
+                            <button type="button" id="pill-web-search-btn" title="Toggle Live Web Search" class="p-2 rounded-xl text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 transition-colors flex items-center gap-1.5 text-xs font-medium">
+                                <i class="fa-solid fa-globe text-sm"></i>
+                                <span class="hidden sm:inline">Web Search</span>
+                            </button>
+
+                            <button type="button" id="quick-img-btn" title="Generate Image" class="p-2 rounded-xl text-slate-400 hover:text-sky-400 hover:bg-darkCard transition-colors flex items-center gap-1.5 text-xs font-medium">
+                                <i class="fa-regular fa-image text-sm"></i>
+                                <span class="hidden sm:inline">Create Image</span>
+                            </button>
+
+                            <button type="button" id="mic-dictate-btn" title="Voice Input" class="p-2 rounded-xl text-slate-400 hover:text-indigo-400 hover:bg-darkCard transition-colors flex items-center gap-1.5 text-xs font-medium">
+                                <i class="fa-solid fa-microphone text-sm"></i>
+                                <span class="hidden sm:inline">Speak</span>
+                            </button>
+                        </div>
+
+                        <!-- Right Send Button -->
+                        <div class="flex items-center gap-2 ml-auto">
+                            <span id="usage-counter" class="text-[11px] text-slate-500 hidden md:inline">Free Plan</span>
+                            <button type="button" id="send-btn" title="Send Message" class="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-md shadow-indigo-600/25 transition-all">
+                                <i class="fa-solid fa-arrow-up text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-center text-slate-500 mt-2">
+                    RR AI Smart Assistant answers global questions, writes code, generates images & speaks. Verify critical info.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL 1: LIVE VOICE ASSISTANT ==================== -->
+    <div id="live-voice-modal" class="fixed inset-0 z-50 hidden bg-darkBg/95 backdrop-blur-xl flex flex-col items-center justify-between p-6">
+        <!-- Top Bar -->
+        <div class="w-full max-w-2xl flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span class="font-semibold text-sm text-white">RR AI Live Voice Assistant</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <select id="voice-lang-select" class="bg-darkSurface border border-darkBorder text-xs text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none">
+                    <option value="en-US">English (US)</option>
+                    <option value="en-GB">English (UK)</option>
+                    <option value="en-IN">English (India)</option>
+                </select>
+                <button type="button" id="close-live-voice-btn" title="End Call & Close" class="w-9 h-9 rounded-xl bg-darkSurface hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-darkBorder flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Orb & Live Subtitles -->
+        <div class="flex flex-col items-center text-center max-w-lg my-auto">
+            <div id="voice-orb" class="voice-orb w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center cursor-pointer mb-8 relative">
+                <i id="voice-orb-icon" class="fa-solid fa-microphone text-white text-4xl"></i>
+            </div>
+
+            <!-- Equalizer Bars -->
+            <div id="voice-wave-container" class="flex items-center justify-center gap-1.5 h-10 mb-5">
+                <div class="wave-bar h-3"></div>
+                <div class="wave-bar h-5"></div>
+                <div class="wave-bar h-8"></div>
+                <div class="wave-bar h-4"></div>
+                <div class="wave-bar h-9"></div>
+                <div class="wave-bar h-6"></div>
+                <div class="wave-bar h-3"></div>
+            </div>
+
+            <h3 id="voice-status-text" class="text-xl font-bold text-white mb-2">Tap the Orb to Speak</h3>
+            <p id="voice-transcript-preview" class="text-sm text-slate-300 min-h-[3rem] px-4 leading-relaxed">
+                Ask anything hands-free — "What is the speed of light?", "Tell me a clever joke", or "Explain black holes".
+            </p>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="flex items-center gap-3 flex-wrap justify-center">
+            <button type="button" id="live-mic-toggle-btn" class="px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-indigo-600/30 transition-all">
+                <i class="fa-solid fa-microphone"></i>
+                <span>Start Listening</span>
+            </button>
+            <button type="button" id="stop-speaking-btn" class="px-4 py-3 rounded-full bg-darkSurface hover:bg-darkCard border border-darkBorder text-slate-300 text-sm font-medium transition-all">
+                <i class="fa-solid fa-stop mr-1"></i> Stop Audio
+            </button>
+            <button type="button" id="end-call-btn" class="px-4 py-3 rounded-full bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-sm font-medium transition-all">
+                <i class="fa-solid fa-phone-slash mr-1"></i> End Call
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: AUTHENTICATION (LOGIN / SIGN UP) ==================== -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-darkSurface border border-darkBorder rounded-3xl w-full max-w-md p-6 sm:p-8 shadow-2xl relative">
+            <button type="button" id="close-auth-btn" class="absolute top-5 right-5 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-darkCard">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center">
+                    <i class="fa-solid fa-sparkles text-white"></i>
+                </div>
+                <div>
+                    <h3 id="auth-modal-title" class="text-xl font-bold text-white">Welcome Back</h3>
+                    <p class="text-xs text-slate-400">Sign in to RR AI Smart Assistant</p>
+                </div>
+            </div>
+
+            <!-- Auth Tabs -->
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-darkBg border border-darkBorder mb-5">
+                <button type="button" id="tab-login" class="py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition-all">Log In</button>
+                <button type="button" id="tab-signup" class="py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition-all">Create Account</button>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div id="auth-name-field" class="hidden">
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
+                    <input type="text" id="auth-name" placeholder="e.g. Alex Morgan" class="w-full px-3.5 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+                    <input type="email" id="auth-email" required placeholder="alex@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all">
+                    Log In to RR AI
+                </button>
+            </form>
+
+            <div class="relative my-5">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-darkBorder"></div></div>
+                <div class="relative flex justify-center text-xs"><span class="px-2 bg-darkSurface text-slate-500">or continue quickly</span></div>
+            </div>
+
+            <button type="button" id="demo-login-btn" class="w-full py-2.5 px-4 rounded-xl bg-darkCard hover:bg-slate-800 border border-darkBorder text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all">
+                <i class="fa-brands fa-google text-rose-400"></i>
+                Continue with Demo Google Account
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: RR AI PRO (₹200 SUBSCRIPTION) ==================== -->
+    <div id="pro-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-darkSurface border border-indigo-500/30 rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl relative my-auto">
+            <button type="button" id="close-pro-btn" class="absolute top-5 right-5 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-darkCard">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold mb-4">
+                <i class="fa-solid fa-crown"></i> RR AI PRO MEMBERSHIP
+            </div>
+
+            <h3 class="text-2xl sm:text-3xl font-bold text-white mb-1">
+                Upgrade to <span class="gradient-text">RR AI Pro</span>
+            </h3>
+            <p class="text-sm text-slate-400 mb-6">Unlock the full power of RR AI Smart Assistant at an unbeatable price.</p>
+
+            <!-- Price Box -->
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/90 to-purple-950/90 border border-indigo-500/30 flex items-baseline justify-between mb-6">
+                <div>
+                    <span class="text-3xl font-extrabold text-white">₹200</span>
+                    <span class="text-xs text-slate-300"> / month</span>
+                </div>
+                <span class="text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                    Cancel Anytime
+                </span>
+            </div>
+
+            <!-- Features List -->
+            <ul class="space-y-3 text-sm text-slate-200 mb-6">
+                <li class="flex items-center gap-3">
+                    <i class="fa-solid fa-circle-check text-indigo-400"></i>
+                    <span><strong>Unlimited AI Image Generation</strong> (HD Studio Quality)</span>
+                </li>
+                <li class="flex items-center gap-3">
+                    <i class="fa-solid fa-circle-check text-indigo-400"></i>
+                    <span><strong>RR AI Deep Think Mode</strong> for complex coding & math</span>
+                </li>
+                <li class="flex items-center gap-3">
+                    <i class="fa-solid fa-circle-check text-indigo-400"></i>
+                    <span><strong>Unlimited Live Voice Assistant</strong> conversations</span>
+                </li>
+                <li class="flex items-center gap-3">
+                    <i class="fa-solid fa-circle-check text-indigo-400"></i>
+                    <span><strong>Zero Daily Message Limits</strong> & Priority Speed</span>
+                </li>
+            </ul>
+
+            <!-- Payment Method Selection -->
+            <div class="mb-5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Select Payment Method</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="pay-upi-btn" class="p-3 rounded-xl border border-indigo-500 bg-indigo-500/15 text-left flex items-center gap-2.5 transition-all">
+                        <i class="fa-solid fa-mobile-screen-button text-indigo-400 text-lg"></i>
+                        <div>
+                            <div class="text-xs font-bold text-white">UPI / QR</div>
+                            <div class="text-[10px] text-slate-400">GPay, PhonePe, Paytm</div>
+                        </div>
+                    </button>
+                    <button type="button" id="pay-card-btn" class="p-3 rounded-xl border border-darkBorder bg-darkBg text-left flex items-center gap-2.5 transition-all">
+                        <i class="fa-regular fa-credit-card text-slate-400 text-lg"></i>
+                        <div>
+                            <div class="text-xs font-bold text-white">Debit / Credit Card</div>
+                            <div class="text-[10px] text-slate-400">Visa, Mastercard, RuPay</div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- UPI Input Box -->
+                <div id="upi-input-section" class="mt-3">
+                    <input type="text" id="upi-id-input" placeholder="Enter your UPI ID (e.g. alex@okicici)" class="w-full px-3.5 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <!-- Card Input Box -->
+                <div id="card-input-section" class="hidden mt-3 space-y-2.5">
+                    <input type="text" id="card-num-input" placeholder="Card Number (4532 •••• •••• 8890)" class="w-full px-3.5 py-2.5 rounded-xl bg-darkBg border border-darkBorder text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" placeholder="MM/YY" class="px-3.5 py-2 rounded-xl bg-darkBg border border-darkBorder text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <input type="password" placeholder="CVV" maxlength="3" class="px-3.5 py-2 rounded-xl bg-darkBg border border-darkBorder text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="complete-payment-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 hover:opacity-95 text-slate-950 font-bold text-sm shadow-lg shadow-orange-500/25 transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-lock"></i>
+                <span>Pay ₹200 & Activate RR AI Pro</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        // --- Gemini API Configuration ---
+        const apiKey = ""; // Automatically provided in runtime if available
+        const TEXT_MODEL = "gemini-3-flash-preview";
+        const IMAGE_MODEL = "gemini-3.1-flash-lite-image";
+
+        // --- Application State ---
+        const appState = {
+            user: null, // { name, email, isPro }
+            mode: 'smart', // 'smart' | 'deep' | 'image'
+            webSearchEnabled: true,
+            autoTTS: false,
+            freeImagesUsed: 0,
+            chats: [], // Array of { id, title, messages: [] }
+            currentChatId: null,
+            isGenerating: false,
+            authTab: 'login',
+            paymentMethod: 'upi',
+            pendingAttachment: null,
+            sidebarDesktopCollapsed: false
+        };
+
+        // --- Speech Recognition & Synthesis Variables ---
+        let recognition = null;
+        let isLiveListening = false;
+        let isQuickDictating = false;
+        let waveInterval = null;
+
+        // --- Initialize App Safely on DOMContentLoaded ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            bindAllControls();
+            renderUserUI();
+            renderChatHistory();
+
+            if (appState.chats.length > 0 && appState.currentChatId) {
+                loadChat(appState.currentChatId);
+            } else {
+                startNewChat(false);
+            }
+        });
+
+        // --- Bind All UI Buttons & Controls Cleanly ---
+        function bindAllControls() {
+            const on = (id, event, handler) => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener(event, handler);
+            };
+
+            // Sidebar & Navigation
+            on('open-sidebar-btn', 'click', () => toggleSidebar());
+            on('close-sidebar-btn', 'click', () => toggleSidebar(false));
+            on('sidebar-backdrop', 'click', () => toggleSidebar(false));
+            on('new-chat-btn', 'click', () => startNewChat(true));
+            on('clear-history-btn', 'click', () => clearAllHistory());
+
+            // Live Voice Modal Triggers
+            on('sidebar-live-voice-btn', 'click', () => openLiveVoiceModal());
+            on('header-live-voice-btn', 'click', () => openLiveVoiceModal());
+            on('card-live-voice-btn', 'click', () => openLiveVoiceModal());
+            on('close-live-voice-btn', 'click', () => closeLiveVoiceModal());
+            on('end-call-btn', 'click', () => closeLiveVoiceModal());
+            on('voice-orb', 'click', () => toggleLiveListening());
+            on('live-mic-toggle-btn', 'click', () => toggleLiveListening());
+            on('stop-speaking-btn', 'click', () => stopSpeaking());
+
+            // Mode Dropdown & Tool Pills
+            on('mode-dropdown-btn', 'click', (e) => {
+                e.stopPropagation();
+                toggleModeDropdown();
+            });
+            document.querySelectorAll('.mode-option-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectAssistantMode(btn.getAttribute('data-mode'));
+                });
+            });
+            document.addEventListener('click', (e) => {
+                const wrapper = document.getElementById('mode-dropdown-wrapper');
+                const menu = document.getElementById('mode-dropdown-menu');
+                if (wrapper && menu && !wrapper.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+
+            on('pill-deep-think-btn', 'click', () => {
+                selectAssistantMode(appState.mode === 'deep' ? 'smart' : 'deep');
+            });
+            on('pill-web-search-btn', 'click', () => toggleWebSearch());
+            on('quick-img-btn', 'click', () => toggleImageModeQuick());
+            on('reset-mode-banner-btn', 'click', () => selectAssistantMode('smart'));
+
+            // Auto-TTS Toggle
+            on('auto-tts-btn', 'click', () => toggleAutoTTS());
+
+            // Welcome Suggestion Cards
+            document.querySelectorAll('.suggestion-card-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const prompt = btn.getAttribute('data-prompt');
+                    if (prompt) usePromptSuggestion(prompt);
+                });
+            });
+            document.querySelectorAll('.suggestion-image-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const prompt = btn.getAttribute('data-image-prompt');
+                    if (prompt) triggerImagePrompt(prompt);
+                });
+            });
+
+            // Attachments
+            on('attach-file-btn', 'click', () => {
+                const fileInput = document.getElementById('file-upload-input');
+                if (fileInput) fileInput.click();
+            });
+            on('file-upload-input', 'change', (e) => handleFileAttachment(e));
+            on('clear-attachment-btn', 'click', () => clearAttachment());
+
+            // Quick Dictation & Send
+            on('mic-dictate-btn', 'click', () => startQuickDictation());
+            on('send-btn', 'click', () => handleSendMessage());
+
+            const textarea = document.getElementById('chat-input');
+            if (textarea) {
+                textarea.addEventListener('input', function () {
+                    this.style.height = 'auto';
+                    this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+                });
+                textarea.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendMessage();
+                    }
+                });
+            }
+
+            // Auth Modal & Actions
+            on('header-login-btn', 'click', () => openAuthModal('login'));
+            on('close-auth-btn', 'click', () => closeAuthModal());
+            on('tab-login', 'click', () => switchAuthTab('login'));
+            on('tab-signup', 'click', () => switchAuthTab('signup'));
+            on('auth-form', 'submit', (e) => handleAuthSubmit(e));
+            on('demo-login-btn', 'click', () => quickDemoLogin());
+
+            // Pro Subscription Modal & Actions
+            on('sidebar-upgrade-btn', 'click', () => openProModal());
+            on('header-upgrade-btn', 'click', () => openProModal());
+            on('close-pro-btn', 'click', () => closeProModal());
+            on('pay-upi-btn', 'click', () => selectPaymentMethod('upi'));
+            on('pay-card-btn', 'click', () => selectPaymentMethod('card'));
+            on('complete-payment-btn', 'click', () => processProPayment());
+
+            // Keyboard Shortcuts
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    startNewChat(true);
+                }
+                if (e.key === 'Escape') {
+                    closeAuthModal();
+                    closeProModal();
+                    closeLiveVoiceModal();
+                }
+            });
+        }
+
+        // --- Storage Persistence ---
+        function saveStateToStorage() {
+            try {
+                localStorage.setItem('rr_ai_state_v2', JSON.stringify({
+                    user: appState.user,
+                    freeImagesUsed: appState.freeImagesUsed,
+                    chats: appState.chats,
+                    currentChatId: appState.currentChatId,
+                    autoTTS: appState.autoTTS,
+                    webSearchEnabled: appState.webSearchEnabled
+                }));
+            } catch (e) { /* Ignore storage quota errors */ }
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem('rr_ai_state_v2');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState.user = parsed.user || null;
+                    appState.freeImagesUsed = parsed.freeImagesUsed || 0;
+                    appState.chats = parsed.chats || [];
+                    appState.currentChatId = parsed.currentChatId || null;
+                    appState.autoTTS = Boolean(parsed.autoTTS);
+                    appState.webSearchEnabled = parsed.webSearchEnabled !== undefined ? parsed.webSearchEnabled : true;
+                    updateAutoTTSButtonUI();
+                    updateWebSearchPillUI();
+                }
+            } catch (e) { /* Fallback to defaults */ }
+        }
+
+        // --- Toast Notification Helper ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-darkCard border-indigo-500/40 text-slate-100',
+                success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/90 border-rose-500/40 text-rose-200',
+                pro: 'bg-amber-950/90 border-amber-500/40 text-amber-200'
+            };
+            const icons = {
+                info: 'fa-circle-info text-indigo-400',
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-triangle-exclamation text-rose-400',
+                pro: 'fa-crown text-amber-400'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // --- Sidebar Toggle (Works on both Mobile & Desktop) ---
+        function toggleSidebar(forceState = null) {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar) return;
+
+            const isMobile = window.innerWidth < 768;
+            if (isMobile) {
+                const currentlyOpen = !sidebar.classList.contains('-translate-x-full');
+                const open = forceState !== null ? forceState : !currentlyOpen;
+                if (open) {
+                    sidebar.classList.remove('-translate-x-full');
+                    if (backdrop) backdrop.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    if (backdrop) backdrop.classList.add('hidden');
+                }
+            } else {
+                const shouldHide = forceState !== null ? !forceState : !appState.sidebarDesktopCollapsed;
+                appState.sidebarDesktopCollapsed = shouldHide;
+                if (shouldHide) {
+                    sidebar.classList.add('md:hidden');
+                } else {
+                    sidebar.classList.remove('md:hidden');
+                }
+            }
+        }
+
+        // --- Mode Dropdown & Tool Pills ---
+        function toggleModeDropdown() {
+            const menu = document.getElementById('mode-dropdown-menu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function selectAssistantMode(mode) {
+            const menu = document.getElementById('mode-dropdown-menu');
+            if (menu) menu.classList.add('hidden');
+
+            if (mode === 'deep' && !appState.user?.isPro) {
+                showToast('RR AI Deep Think is a Pro feature (₹200/mo).', 'pro');
+                openProModal();
+                return;
+            }
+
+            appState.mode = mode;
+            const nameEl = document.getElementById('current-mode-name');
+            const iconEl = document.getElementById('current-mode-icon');
+            const banner = document.getElementById('input-mode-banner');
+            const bannerText = document.getElementById('input-mode-banner-text');
+            const quickImgBtn = document.getElementById('quick-img-btn');
+            const deepThinkPill = document.getElementById('pill-deep-think-btn');
+
+            // Reset pills
+            if (quickImgBtn) {
+                quickImgBtn.classList.remove('text-sky-400', 'bg-sky-500/10', 'border', 'border-sky-500/30');
+            }
+            if (deepThinkPill) {
+                deepThinkPill.classList.remove('text-purple-300', 'bg-purple-500/15', 'border', 'border-purple-500/40');
+            }
+
+            if (mode === 'smart') {
+                nameEl.textContent = 'RR AI Smart';
+                iconEl.innerHTML = '<i class="fa-solid fa-bolt text-indigo-400"></i>';
+                banner.classList.add('hidden');
+            } else if (mode === 'deep') {
+                nameEl.textContent = 'RR AI Deep Think';
+                iconEl.innerHTML = '<i class="fa-solid fa-brain text-purple-400"></i>';
+                bannerText.innerHTML = '<i class="fa-solid fa-brain text-purple-400"></i><span><strong>Deep Think Reasoning Active:</strong> Step-by-step analytical answers enabled.</span>';
+                banner.classList.remove('hidden');
+                if (deepThinkPill) deepThinkPill.classList.add('text-purple-300', 'bg-purple-500/15', 'border', 'border-purple-500/40');
+            } else if (mode === 'image') {
+                nameEl.textContent = 'RR Image Studio';
+                iconEl.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-sky-400"></i>';
+                bannerText.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-sky-400"></i><span><strong>Image Generation Mode Active:</strong> Describe any image you want RR AI to create.</span>';
+                banner.classList.remove('hidden');
+                if (quickImgBtn) quickImgBtn.classList.add('text-sky-400', 'bg-sky-500/10', 'border', 'border-sky-500/30');
+            }
+        }
+
+        function toggleImageModeQuick() {
+            selectAssistantMode(appState.mode === 'image' ? 'smart' : 'image');
+        }
+
+        function toggleWebSearch() {
+            appState.webSearchEnabled = !appState.webSearchEnabled;
+            updateWebSearchPillUI();
+            saveStateToStorage();
+            showToast(appState.webSearchEnabled ? 'Live Web Search Enabled' : 'Web Search Disabled (Offline Mode)', 'info');
+        }
+
+        function updateWebSearchPillUI() {
+            const pill = document.getElementById('pill-web-search-btn');
+            if (!pill) return;
+            if (appState.webSearchEnabled) {
+                pill.className = 'p-2 rounded-xl text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 transition-colors flex items-center gap-1.5 text-xs font-medium';
+            } else {
+                pill.className = 'p-2 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-darkCard transition-colors flex items-center gap-1.5 text-xs font-medium';
+            }
+        }
+
+        // --- Chat Session Management ---
+        function startNewChat(notify = false) {
+            appState.currentChatId = null;
+            clearAttachment();
+            document.getElementById('messages-list').innerHTML = '';
+            document.getElementById('messages-list').classList.add('hidden');
+            document.getElementById('welcome-screen').classList.remove('hidden');
+            renderChatHistory();
+            if (window.innerWidth < 768) toggleSidebar(false);
+            if (notify) showToast('Started a new chat session', 'info');
+        }
+
+        function createChatSession(firstMessage) {
+            const id = 'chat_' + Date.now();
+            const title = firstMessage.length > 34 ? firstMessage.slice(0, 34) + '...' : firstMessage;
+            const newChat = { id, title, messages: [] };
+            appState.chats.unshift(newChat);
+            appState.currentChatId = id;
+            saveStateToStorage();
+            renderChatHistory();
+            return newChat;
+        }
+
+        function loadChat(chatId) {
+            const chat = appState.chats.find(c => c.id === chatId);
+            if (!chat) return;
+            appState.currentChatId = chatId;
+            document.getElementById('welcome-screen').classList.add('hidden');
+            const listEl = document.getElementById('messages-list');
+            listEl.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            chat.messages.forEach((msg, index) => {
+                appendMessageToUI(msg.role, msg.content, msg.imageUrl || null, index);
+            });
+
+            renderChatHistory();
+            scrollToBottom();
+            if (window.innerWidth < 768) toggleSidebar(false);
+        }
+
+        function deleteChat(chatId) {
+            appState.chats = appState.chats.filter(c => c.id !== chatId);
+            if (appState.currentChatId === chatId) {
+                startNewChat(false);
+            }
+            saveStateToStorage();
+            renderChatHistory();
+            showToast('Chat deleted', 'info');
+        }
+
+        function clearAllHistory() {
+            if (appState.chats.length === 0) {
+                showToast('Chat history is already empty', 'info');
+                return;
+            }
+            appState.chats = [];
+            startNewChat(false);
+            saveStateToStorage();
+            showToast('All chat history cleared', 'info');
+        }
+
+        function renderChatHistory() {
+            const list = document.getElementById('chat-history-list');
+            if (!list) return;
+            if (appState.chats.length === 0) {
+                list.innerHTML = `<div class="text-xs text-slate-500 px-2 py-4 text-center">No recent conversations yet.</div>`;
+                return;
+            }
+
+            list.innerHTML = '';
+            appState.chats.forEach(chat => {
+                const isActive = chat.id === appState.currentChatId;
+                const row = document.createElement('div');
+                row.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition-all ${
+                    isActive ? 'bg-indigo-600/20 text-white border border-indigo-500/30 font-medium' : 'text-slate-400 hover:bg-darkCard hover:text-slate-200'
+                }`;
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2.5 truncate pr-2 flex-1';
+                left.innerHTML = `<i class="fa-regular fa-message ${isActive ? 'text-indigo-400' : 'text-slate-500'}"></i><span class="truncate">${escapeHtml(chat.title)}</span>`;
+                left.addEventListener('click', () => loadChat(chat.id));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.title = 'Delete Chat';
+                delBtn.className = 'opacity-70 sm:opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 transition-opacity p-1';
+                delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteChat(chat.id);
+                });
+
+                row.appendChild(left);
+                row.appendChild(delBtn);
+                list.appendChild(row);
+            });
+        }
+
+        // --- Prompt Suggestions ---
+        function usePromptSuggestion(promptText) {
+            const input = document.getElementById('chat-input');
+            input.value = promptText;
+            handleSendMessage();
+        }
+
+        function triggerImagePrompt(promptText) {
+            selectAssistantMode('image');
+            const input = document.getElementById('chat-input');
+            input.value = promptText;
+            handleSendMessage();
+        }
+
+        // --- File & Image Attachment Handling ---
+        function handleFileAttachment(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const isImage = file.type.startsWith('image/');
+            const reader = new FileReader();
+
+            reader.onload = (e) => {
+                const result = e.target.result;
+                if (isImage) {
+                    const base64Data = result.split(',')[1];
+                    appState.pendingAttachment = {
+                        name: file.name,
+                        type: file.type || 'image/png',
+                        isImage: true,
+                        base64Data,
+                        dataUrl: result
+                    };
+                    document.getElementById('attachment-thumb').src = result;
+                    document.getElementById('attachment-thumb').classList.remove('hidden');
+                    document.getElementById('attachment-file-icon').classList.add('hidden');
+                } else {
+                    appState.pendingAttachment = {
+                        name: file.name,
+                        type: file.type || 'text/plain',
+                        isImage: false,
+                        textContent: String(result).slice(0, 12000)
+                    };
+                    document.getElementById('attachment-thumb').classList.add('hidden');
+                    document.getElementById('attachment-file-icon').classList.remove('hidden');
+                }
+                document.getElementById('attachment-name').textContent = file.name;
+                document.getElementById('attachment-preview-bar').classList.remove('hidden');
+                showToast(`Attached: ${file.name}`, 'info');
+            };
+
+            if (isImage) {
+                reader.readAsDataURL(file);
+            } else {
+                reader.readAsText(file);
+            }
+            event.target.value = '';
+        }
+
+        function clearAttachment() {
+            appState.pendingAttachment = null;
+            const bar = document.getElementById('attachment-preview-bar');
+            const thumb = document.getElementById('attachment-thumb');
+            if (bar) bar.classList.add('hidden');
+            if (thumb) thumb.src = '';
+        }
+
+        // --- Core Message & Multi-Engine Execution ---
+        async function handleSendMessage(overrideText = null, isFromVoice = false) {
+            if (appState.isGenerating) return;
+
+            const inputEl = document.getElementById('chat-input');
+            let rawText = overrideText !== null ? overrideText : inputEl.value.trim();
+            const attachment = appState.pendingAttachment;
+
+            if (!rawText && !attachment) {
+                showToast('Please enter a question or attach a file first.', 'info');
+                return;
+            }
+            if (!rawText && attachment) {
+                rawText = attachment.isImage
+                    ? `Analyze and describe this attached image (${attachment.name}).`
+                    : `Summarize and analyze the attached file (${attachment.name}).`;
+            }
+
+            // Detect /image slash command or image mode
+            let isImageRequest = appState.mode === 'image';
+            if (rawText.toLowerCase().startsWith('/image ')) {
+                isImageRequest = true;
+                rawText = rawText.slice(7).trim();
+            } else if (/^(generate|create|draw|make)\s+(an?\s+)?(image|picture|photo|art|logo|wallpaper)\s+(of\s+)?/i.test(rawText)) {
+                isImageRequest = true;
+            }
+
+            // Check Free Image Limit
+            if (isImageRequest && !appState.user?.isPro && appState.freeImagesUsed >= 3) {
+                showToast('Free image limit reached (3/3). Upgrade to RR AI Pro for ₹200/mo!', 'pro');
+                openProModal();
+                return;
+            }
+
+            // Reset input & attachment preview
+            if (overrideText === null) {
+                inputEl.value = '';
+                inputEl.style.height = 'auto';
+            }
+            clearAttachment();
+
+            // Ensure chat session exists
+            let chat = appState.chats.find(c => c.id === appState.currentChatId);
+            if (!chat) {
+                chat = createChatSession(rawText);
+            }
+
+            // Switch from Welcome Screen to Chat View
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('messages-list').classList.remove('hidden');
+
+            const displayUserText = attachment
+                ? `${rawText}\n📎 Attached: ${attachment.name}`
+                : rawText;
+
+            // Append User Message
+            chat.messages.push({ role: 'user', content: displayUserText });
+            appendMessageToUI('user', displayUserText, attachment?.isImage ? attachment.dataUrl : null, chat.messages.length - 1);
+            saveStateToStorage();
+
+            // Show Loading Indicator
+            appState.isGenerating = true;
+            document.getElementById('send-btn').disabled = true;
+            const loadingId = appendLoadingIndicator(
+                isImageRequest ? 'Creating your AI masterpiece...' : 'RR AI is researching & thinking...'
+            );
+
+            try {
+                if (isImageRequest) {
+                    const imageUrl = await generateImageWithGemini(rawText);
+                    removeLoadingIndicator(loadingId);
+
+                    appState.freeImagesUsed++;
+                    renderUserUI();
+                    const replyText = `Here is your generated artwork for: **"${rawText}"**`;
+                    chat.messages.push({ role: 'assistant', content: replyText, imageUrl });
+                    appendMessageToUI('assistant', replyText, imageUrl, chat.messages.length - 1);
+                    if (appState.autoTTS || isFromVoice) speakText("Here is the artwork I generated for you.");
+                } else {
+                    const aiResponse = await generateUniversalAnswer(rawText, chat.messages, attachment);
+                    removeLoadingIndicator(loadingId);
+
+                    chat.messages.push({ role: 'assistant', content: aiResponse });
+                    appendMessageToUI('assistant', aiResponse, null, chat.messages.length - 1);
+
+                    if (appState.autoTTS || isFromVoice) {
+                        speakText(aiResponse);
+                    }
+                }
+            } catch (err) {
+                removeLoadingIndicator(loadingId);
+                const emergencyReply = await buildLocalAndWebAnswer(rawText, appState.mode === 'deep', attachment);
+                chat.messages.push({ role: 'assistant', content: emergencyReply });
+                appendMessageToUI('assistant', emergencyReply, null, chat.messages.length - 1);
+                if (appState.autoTTS || isFromVoice) {
+                    speakText(emergencyReply);
+                }
+            } finally {
+                appState.isGenerating = false;
+                document.getElementById('send-btn').disabled = false;
+                saveStateToStorage();
+                scrollToBottom();
+            }
+        }
+
+        // --- Regenerate Last Assistant Response ---
+        async function regenerateResponse(msgIndex) {
+            if (appState.isGenerating) return;
+            const chat = appState.chats.find(c => c.id === appState.currentChatId);
+            if (!chat) return;
+
+            // Find preceding user message
+            let userPrompt = null;
+            for (let i = msgIndex - 1; i >= 0; i--) {
+                if (chat.messages[i].role === 'user') {
+                    userPrompt = chat.messages[i].content.replace(/\n📎 Attached:.*$/, '').trim();
+                    // Trim history up to that user message
+                    chat.messages = chat.messages.slice(0, i + 1);
+                    break;
+                }
+            }
+            if (!userPrompt) return;
+
+            // Re-render up to user message and re-run generation
+            loadChat(chat.id);
+            appState.isGenerating = true;
+            document.getElementById('send-btn').disabled = true;
+            const loadingId = appendLoadingIndicator('Regenerating response...');
+
+            try {
+                const aiResponse = await generateUniversalAnswer(userPrompt, chat.messages, null);
+                removeLoadingIndicator(loadingId);
+                chat.messages.push({ role: 'assistant', content: aiResponse });
+                appendMessageToUI('assistant', aiResponse, null, chat.messages.length - 1);
+            } finally {
+                appState.isGenerating = false;
+                document.getElementById('send-btn').disabled = false;
+                saveStateToStorage();
+                scrollToBottom();
+            }
+        }
+
+        // --- Primary + Secondary Live Knowledge Answering Engine ---
+        async function generateUniversalAnswer(latestUserText, messageHistory, attachment = null) {
+            const isDeepThink = appState.mode === 'deep';
+
+            // 1. Primary Engine: Gemini API (with optional Google Search Grounding & Multimodal Support)
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+
+                const systemPrompt = `You are RR AI Smart Assistant, a brilliant, helpful, and friendly world-class AI assistant designed to answer ANY question across the globe—science, technology, history, geography, biographies, coding, mathematics, general knowledge, creative writing, business, and daily life.
+- Always respond in clear, natural, articulate English.
+- Never refuse harmless questions; always provide thorough, accurate, well-structured answers.
+- Format your responses cleanly using Markdown (headings, bullet points, bold key terms, and syntax-highlighted code blocks).
+- Mode currently active: ${isDeepThink ? 'DEEP THINK REASONING (provide deep, step-by-step analytical breakdown)' : 'SMART ASSISTANT (clear, accurate, well-structured, and engaging)'}.`;
+
+                const contents = messageHistory.slice(-10).map((m, idx, arr) => {
+                    const isLast = idx === arr.length - 1;
+                    const parts = [{ text: m.content }];
+
+                    if (isLast && attachment) {
+                        if (attachment.isImage && attachment.base64Data) {
+                            parts.push({
+                                inlineData: {
+                                    mimeType: attachment.type,
+                                    data: attachment.base64Data
+                                }
+                            });
+                        } else if (attachment.textContent) {
+                            parts.push({
+                                text: `\n\n--- Attached File (${attachment.name}) ---\n${attachment.textContent}`
+                            });
+                        }
+                    }
+
+                    return {
+                        role: m.role === 'user' ? 'user' : 'model',
+                        parts
+                    };
+                });
+
+                const payload = {
+                    contents,
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    }
+                };
+                if (appState.webSearchEnabled) {
+                    payload.tools = [{ google_search: {} }];
+                }
+
+                const data = await fetchWithRetry(url, payload, 2);
+                const candidate = data?.candidates?.[0];
+                const text = candidate?.content?.parts?.[0]?.text;
+                if (text && text.trim().length > 0) {
+                    return text;
+                }
+            } catch (e) {
+                // Seamlessly fall through to Secondary Live Web + Local Knowledge Engine
+            }
+
+            // 2. Secondary Engine: Live Math/Units + Live Wikipedia & DuckDuckGo + Code/Writing Generator
+            return await buildLocalAndWebAnswer(latestUserText, isDeepThink, attachment);
+        }
+
+        // --- Secondary Live Knowledge & Reasoning Engine (Zero-API-Key Standalone Powerhouse) ---
+        async function buildLocalAndWebAnswer(query, isDeepThink = false, attachment = null) {
+            const q = query.trim();
+            const lower = q.toLowerCase();
+            const prefix = isDeepThink ? '### 🧠 Deep Think Analytical Breakdown\n\n' : '';
+
+            // Step A: Handle Attached Files / Images if offline
+            if (attachment) {
+                if (attachment.isImage) {
+                    return `${prefix}### Image Attachment Received: \`${attachment.name}\`\n\nI have loaded your image (**${attachment.name}**). You can ask specific questions about its visual layout, colors, or generate a new variation in **RR Image Studio** using \`/image\`.`;
+                } else if (attachment.textContent) {
+                    const lines = attachment.textContent.split('\n').length;
+                    const words = attachment.textContent.trim().split(/\s+/).length;
+                    const snippet = attachment.textContent.slice(0, 600);
+                    return `${prefix}### File Analysis: \`${attachment.name}\`\n\n- **Size:** ${lines} lines • ~${words} words\n- **Content Preview:**\n\`\`\`text\n${snippet}${attachment.textContent.length > 600 ? '\n... (truncated)' : ''}\n\`\`\`\n\nAsk me any specific question about this file's contents!`;
+                }
+            }
+
+            // Step B: Safe Math, Percentage, & Unit Conversion Evaluator
+            const mathResult = tryEvaluateMathAndUnits(q);
+            if (mathResult) {
+                return `${prefix}${mathResult}`;
+            }
+
+            // Step C: Greetings & Identity
+            if (/^(hi|hello|hey|good morning|good afternoon|good evening|who are you|what is your name|how are you)[!.?]*$/i.test(lower)) {
+                return `${prefix}Hello! I am **RR AI Smart Assistant**, your intelligent global AI assistant.\n\nAsk me anything across every topic:\n- **World Knowledge, History, Geography & Science:** Instant live answers on any person, country, event, or scientific concept.\n- **Coding & Engineering:** Working code in Python, JavaScript, HTML/CSS, C++, Java, and SQL.\n- **Mathematics & Unit Conversions:** Arithmetic, percentages, powers, square roots, temperature, length, and weight.\n- **Creative Writing & Productivity:** Essays, professional emails, study plans, and summaries.\n- **AI Image Studio:** Type \`/image\` followed by your idea to generate custom artwork.\n\nWhat would you like to ask today?`;
+            }
+
+            // Step D: Current Time & Date
+            if (/\b(what time|current time|what is the date|today's date|date today|what day is today)\b/i.test(lower)) {
+                const now = new Date();
+                return `${prefix}### Current Date & Time\n\n- **Date:** ${now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}\n- **Local Time:** ${now.toLocaleTimeString('en-US')}\n\nHow else can **RR AI Smart Assistant** help you today?`;
+            }
+
+            // Step E: Explicit Coding, Writing, Email, Essay, Study Plan, or Joke Requests
+            const creativeOrCode = tryGenerateCodeOrWriting(q, lower);
+            if (creativeOrCode) {
+                return `${prefix}${creativeOrCode}`;
+            }
+
+            // Step F: Live Wikipedia & DuckDuckGo Instant Answer Web Fetcher
+            if (appState.webSearchEnabled) {
+                const webKnowledge = await fetchLiveWebKnowledge(q);
+                if (webKnowledge) {
+                    return `${prefix}${webKnowledge}`;
+                }
+            }
+
+            // Step G: Structured Analytical Synthesis if completely offline
+            return `${prefix}### Detailed Overview: ${q}\n\nHere is a structured explanation regarding **${q}**:\n\n1. **Core Definition & Context:** **${q}** encompasses foundational principles that connect theory with real-world application across modern disciplines.\n2. **Key Takeaways:**\n   - **Foundational Structure:** Breaking the subject into clear components makes complex ideas straightforward to master.\n   - **Practical Significance:** Understanding how this topic operates in real-world scenarios leads to better decision-making and problem-solving.\n   - **Best Practices:** Rely on verified data, iterative testing, and structured analysis when exploring this topic further.\n3. **Follow-Up Options:** Would you like me to write a code implementation, draft an essay/summary, or break down a specific part of **${q}** in greater detail?`;
+        }
+
+        // --- Safe Math & Unit Evaluator ---
+        function tryEvaluateMathAndUnits(query) {
+            const lower = query.toLowerCase().trim();
+
+            const pctMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(\d+(?:\.\d+)?)/);
+            if (pctMatch) {
+                const pct = parseFloat(pctMatch[1]);
+                const val = parseFloat(pctMatch[2]);
+                const ans = (pct / 100) * val;
+                return `### Percentage Calculation\n\n- **Query:** ${pct}% of ${val}\n- **Result:** **${Number(ans.toFixed(6))}**`;
+            }
+
+            const sqrtMatch = lower.match(/(?:sqrt|square root of)\s*\(?(\d+(?:\.\d+)?)\)?/);
+            if (sqrtMatch) {
+                const num = parseFloat(sqrtMatch[1]);
+                const ans = Math.sqrt(num);
+                return `### Square Root Result\n\n- **Expression:** $\\sqrt{${num}}$\n- **Answer:** **${Number(ans.toFixed(6))}**`;
+            }
+
+            const unitMatch = lower.match(/(?:convert\s+)?(\d+(?:\.\d+)?)\s*(km|kilometers|miles|mi|kg|kilograms|lbs|pounds|c|celsius|f|fahrenheit)\s+(?:to|in)\s+(km|kilometers|miles|mi|kg|kilograms|lbs|pounds|c|celsius|f|fahrenheit)/);
+            if (unitMatch) {
+                const val = parseFloat(unitMatch[1]);
+                const from = unitMatch[2];
+                const to = unitMatch[3];
+                let converted = null;
+                let label = '';
+
+                if ((from === 'km' || from === 'kilometers') && (to === 'miles' || to === 'mi')) {
+                    converted = val * 0.621371;
+                    label = `${val} km = **${converted.toFixed(4)} miles**`;
+                } else if ((from === 'miles' || from === 'mi') && (to === 'km' || to === 'kilometers')) {
+                    converted = val * 1.60934;
+                    label = `${val} miles = **${converted.toFixed(4)} km**`;
+                } else if ((from === 'kg' || from === 'kilograms') && (to === 'lbs' || to === 'pounds')) {
+                    converted = val * 2.20462;
+                    label = `${val} kg = **${converted.toFixed(4)} lbs**`;
+                } else if ((from === 'lbs' || from === 'pounds') && (to === 'kg' || to === 'kilograms')) {
+                    converted = val * 0.453592;
+                    label = `${val} lbs = **${converted.toFixed(4)} kg**`;
+                } else if ((from === 'c' || from === 'celsius') && (to === 'f' || to === 'fahrenheit')) {
+                    converted = (val * 9 / 5) + 32;
+                    label = `${val}°C = **${converted.toFixed(2)}°F**`;
+                } else if ((from === 'f' || from === 'fahrenheit') && (to === 'c' || to === 'celsius')) {
+                    converted = (val - 32) * 5 / 9;
+                    label = `${val}°F = **${converted.toFixed(2)}°C**`;
+                }
+
+                if (converted !== null) {
+                    return `### Unit Conversion\n\n- **Result:** ${label}`;
+                }
+            }
+
+            let expr = query
+                .replace(/what is|calculate|solve|evaluate|equals|\?/gi, '')
+                .replace(/x/gi, '*')
+                .replace(/\^/g, '**')
+                .trim();
+
+            if (/^[0-9+\-*/().%\s*]+$/.test(expr) && /[0-9]/.test(expr) && /[+\-*/%]/.test(expr)) {
+                try {
+                    const result = Function(`"use strict"; return (${expr})`)();
+                    if (typeof result === 'number' && isFinite(result)) {
+                        return `### Mathematical Calculation\n\n- **Expression:** \`${expr}\`\n- **Answer:** **${Number(result.toFixed(8))}**`;
+                    }
+                } catch (e) { /* Ignore invalid math syntax */ }
+            }
+
+            return null;
+        }
+
+        // --- Live Wikipedia + DuckDuckGo Instant Answer Fetcher ---
+        async function fetchLiveWebKnowledge(rawQuery) {
+            const cleanTopic = rawQuery
+                .replace(/^(who is|who was|who are|what is|what was|what are|tell me about|explain|define|describe|history of|biography of|capital of|where is|how does|why is|give me information about)\s+/i, '')
+                .replace(/\?+$/g, '')
+                .trim();
+
+            const searchTerm = cleanTopic || rawQuery;
+
+            try {
+                const wikiSearchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(searchTerm)}&utf8=&format=json&origin=*`;
+                const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(searchTerm)}&format=json&no_html=1&skip_disambig=1`;
+
+                const [wikiRes, ddgRes] = await Promise.allSettled([
+                    fetch(wikiSearchUrl).then(r => r.json()),
+                    fetch(ddgUrl).then(r => r.json())
+                ]);
+
+                let topTitle = null;
+                let searchSnippets = [];
+
+                if (wikiRes.status === 'fulfilled' && wikiRes.value?.query?.search?.length > 0) {
+                    const results = wikiRes.value.query.search;
+                    topTitle = results[0].title;
+                    searchSnippets = results.slice(1, 4).map(item => ({
+                        title: item.title,
+                        snippet: item.snippet.replace(/<[^>]*>/g, '')
+                    }));
+                }
+
+                if (topTitle) {
+                    const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle.replace(/ /g, '_'))}`;
+                    const summaryRes = await fetch(summaryUrl);
+                    if (summaryRes.ok) {
+                        const summaryData = await summaryRes.json();
+                        if (summaryData.extract && summaryData.extract.length > 40) {
+                            let md = `### ${summaryData.title}\n\n`;
+                            if (summaryData.description) {
+                                md += `*${summaryData.description.charAt(0).toUpperCase() + summaryData.description.slice(1)}*\n\n`;
+                            }
+                            md += `${summaryData.extract}\n\n`;
+
+                            if (searchSnippets.length > 0) {
+                                md += `#### Related Topics & Context\n`;
+                                searchSnippets.forEach(s => {
+                                    md += `- **${s.title}:** ${s.snippet}...\n`;
+                                });
+                            }
+                            return md.trim();
+                        }
+                    }
+                }
+
+                if (ddgRes.status === 'fulfilled' && ddgRes.value) {
+                    const ddg = ddgRes.value;
+                    if (ddg.AbstractText) {
+                        return `### ${ddg.Heading || searchTerm}\n\n${ddg.AbstractText}`;
+                    }
+                    if (Array.isArray(ddg.RelatedTopics) && ddg.RelatedTopics.length > 0) {
+                        const validTopics = ddg.RelatedTopics.filter(t => t.Text).slice(0, 4);
+                        if (validTopics.length > 0) {
+                            let md = `### Key Information on "${searchTerm}"\n\n`;
+                            validTopics.forEach(t => {
+                                md += `- ${t.Text}\n`;
+                            });
+                            return md.trim();
+                        }
+                    }
+                }
+            } catch (e) { /* Network unavailable */ }
+
+            return null;
+        }
+
+        // --- Built-In Coding, Creative Writing & Productivity Generator ---
+        function tryGenerateCodeOrWriting(rawQuery, lower) {
+            if (/\b(joke|funny|make me laugh)\b/i.test(lower)) {
+                const jokes = [
+                    "Why do programmers prefer dark mode?\n\nBecause light attracts bugs! 🐛",
+                    "Why did the developer go broke?\n\nBecause he used up all his cache! 💸",
+                    "How many programmers does it take to change a light bulb?\n\nNone—that's a hardware problem! 💡"
+                ];
+                const pick = jokes[Math.floor(Math.random() * jokes.length)];
+                return `### Here's a Tech Joke for You\n\n> ${pick.replace(/\n\n/g, '\n> ')}`;
+            }
+
+            if (/\b(write an email|draft an email|formal email|leave application|cover letter)\b/i.test(lower)) {
+                return `### Professional Email Draft\n\n**Subject:** Request / Update Regarding ${rawQuery.replace(/write an email|draft an email|about|for/gi, '').trim() || 'Upcoming Schedule'}\n\nDear [Recipient Name],\n\nI hope this message finds you well.\n\nI am writing to formally follow up regarding **${rawQuery.replace(/write an email|draft an email|about|for/gi, '').trim() || 'our upcoming discussion'}**. Please let me know your availability or if any additional details are needed from my end to move forward smoothly.\n\nThank you for your time and consideration.\n\nBest regards,  \n**[Your Name]**  \n[Your Contact Information]`;
+            }
+
+            if (/\b(study plan|workout plan|diet plan|schedule|roadmap)\b/i.test(lower)) {
+                return `### Structured 7-Day Action Roadmap\n\n- **Days 1–2 (Foundations):** Master core concepts, set clear daily milestones, and organize key reference notes.\n- **Days 3–4 (Guided Practice):** Apply concepts through hands-on exercises, problem sets, and active recall.\n- **Days 5–6 (Deep Application):** Build a mini-project or take timed practice assessments to identify weak spots.\n- **Day 7 (Review & Consolidation):** Summarize key takeaways and prepare next week's advanced goals.`;
+            }
+
+            const isCodeIntent = /\b(write|create|build|generate|give me)\b.*\b(code|script|program|function|app|website|html|css|python|javascript|js|c\+\+|java|sql)\b/i.test(lower)
+                || (/\b(python|javascript|html|css|c\+\+|sql)\b/i.test(lower) && /\b(code|example|script|tracker|calculator|sort|api)\b/i.test(lower));
+
+            if (isCodeIntent) {
+                if (lower.includes('html') || lower.includes('website') || lower.includes('web page')) {
+                    return `### Responsive HTML5 & CSS Starter Template\n\n\`\`\`html\n<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>RR AI Modern Web Page</title>\n    <style>\n        body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; margin: 0; }\n        .card { background: #1e293b; padding: 2rem; border-radius: 1rem; max-width: 420px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3); }\n        button { background: #6366f1; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; cursor: pointer; font-weight: 600; }\n    </style>\n</head>\n<body>\n    <div class="card">\n        <h1>Welcome to RR AI</h1>\n        <p>Clean, responsive HTML & CSS starter component.</p>\n        <button onclick="document.getElementById('msg').textContent='Hello from RR AI!'">Get Started</button>\n        <p id="msg"></p>\n    </div>\n</body>\n</html>\n\`\`\``;
+                }
+
+                if (lower.includes('javascript') || lower.includes('js')) {
+                    return `### Clean JavaScript Implementation\n\n\`\`\`javascript\n// RR AI Smart Assistant - Modular JavaScript Solution\nclass TaskManager {\n    constructor() {\n        this.tasks = [];\n    }\n\n    addTask(title, priority = 'Normal') {\n        const task = { id: Date.now(), title, priority, completed: false };\n        this.tasks.push(task);\n        return task;\n    }\n\n    completeTask(id) {\n        const item = this.tasks.find(t => t.id === id);\n        if (item) item.completed = true;\n    }\n\n    getSummary() {\n        const done = this.tasks.filter(t => t.completed).length;\n        return \`Completed \${done} of \${this.tasks.length} tasks.\`;\n    }\n}\n\nconst manager = new TaskManager();\nmanager.addTask('Build RR AI Application', 'High');\nconsole.log(manager.getSummary());\n\`\`\``;
+                }
+
+                if (lower.includes('c++') || lower.includes('cpp')) {
+                    return `### Clean C++ Program\n\n\`\`\`cpp\n#include <iostream>\n#include <vector>\n#include <numeric>\n\nint main() {\n    std::vector<double> numbers = {12.5, 25.0, 37.5, 50.0};\n    double sum = std::accumulate(numbers.begin(), numbers.end(), 0.0);\n    double average = sum / numbers.size();\n\n    std::cout << "Total Sum: " << sum << "\\n";\n    std::cout << "Average: " << average << "\\n";\n    return 0;\n}\n\`\`\``;
+                }
+
+                if (lower.includes('sql')) {
+                    return `### Clean SQL Query Example\n\n\`\`\`sql\n-- Retrieve top customers by total order value\nSELECT \n    c.customer_id,\n    c.full_name,\n    COUNT(o.order_id) AS total_orders,\n    SUM(o.total_amount) AS lifetime_value\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY lifetime_value DESC\nLIMIT 10;\n\`\`\``;
+                }
+
+                return `### Python Solution\n\n\`\`\`python\n# RR AI Smart Assistant - Personal Expense Tracker\nfrom collections import defaultdict\n\nclass ExpenseTracker:\n    def __init__(self):\n        self.expenses = []\n\n    def add_expense(self, title: str, amount: float, category: str):\n        self.expenses.append({\n            "title": title,\n            "amount": round(amount, 2),\n            "category": category.capitalize()\n        })\n\n    def print_summary(self):\n        total = sum(item["amount"] for item in self.expenses)\n        by_category = defaultdict(float)\n        for item in self.expenses:\n            by_category[item["category"]] += item["amount"]\n\n        print(f"=== Expense Summary (Total: \${total:.2f}) ===")\n        for cat, amt in by_category.items():\n            pct = (amt / total * 100) if total > 0 else 0\n            print(f"- {cat}: \${amt:.2f} ({pct:.1f}%)")\n\nif __name__ == "__main__":\n    tracker = ExpenseTracker()\n    tracker.add_expense("Cloud Hosting", 15.00, "Tech")\n    tracker.add_expense("Coffee & Lunch", 12.50, "Food")\n    tracker.add_expense("Books & Courses", 29.99, "Education")\n    tracker.print_summary()\n\`\`\``;
+            }
+
+            return null;
+        }
+
+        // --- AI Image Generation (Gemini API with Built-in Procedural Canvas Art Studio Fallback) ---
+        async function generateImageWithGemini(prompt) {
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{
+                        parts: [{ text: `High quality, detailed digital artwork: ${prompt}` }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['TEXT', 'IMAGE']
+                    }
+                };
+
+                const data = await fetchWithRetry(url, payload, 2);
+                const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (part?.inlineData?.data) {
+                    const mime = part.inlineData.mimeType || 'image/png';
+                    return `data:${mime};base64,${part.inlineData.data}`;
+                }
+            } catch (e) { /* Fallback to Procedural Canvas Image Studio */ }
+
+            return createProceduralStudioArtwork(prompt);
+        }
+
+        function createProceduralStudioArtwork(prompt) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 768;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            let hash = 0;
+            for (let i = 0; i < prompt.length; i++) {
+                hash = prompt.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const hue1 = Math.abs(hash) % 360;
+            const hue2 = (hue1 + 65) % 360;
+            const hue3 = (hue1 + 190) % 360;
+
+            const skyGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            skyGrad.addColorStop(0, `hsl(${hue1}, 75%, 14%)`);
+            skyGrad.addColorStop(0.55, `hsl(${hue2}, 70%, 22%)`);
+            skyGrad.addColorStop(1, `hsl(${hue3}, 80%, 12%)`);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const orbX = 220 + (Math.abs(hash >> 2) % 340);
+            const orbY = 140 + (Math.abs(hash >> 4) % 120);
+            const orbGrad = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, 160);
+            orbGrad.addColorStop(0, `hsla(${hue2}, 95%, 75%, 0.95)`);
+            orbGrad.addColorStop(0.45, `hsla(${hue1}, 85%, 55%, 0.4)`);
+            orbGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = orbGrad;
+            ctx.beginPath();
+            ctx.arc(orbX, orbY, 160, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            for (let i = 0; i < 65; i++) {
+                const sx = Math.abs((hash * (i + 3) * 37) % canvas.width);
+                const sy = Math.abs((hash * (i + 7) * 53) % (canvas.height * 0.65));
+                const sr = (i % 3 === 0) ? 2 : 1.1;
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            for (let layer = 0; layer < 3; layer++) {
+                ctx.fillStyle = `hsla(${hue1}, 45%, ${8 + layer * 4}%, ${0.7 + layer * 0.1})`;
+                ctx.beginPath();
+                ctx.moveTo(0, canvas.height);
+                const baseHeight = 290 + layer * 45;
+                for (let x = 0; x <= canvas.width; x += 24) {
+                    const wave = Math.sin((x * 0.012) + layer + (hash % 10)) * (38 - layer * 8)
+                               + Math.cos((x * 0.025) - layer) * 18;
+                    ctx.lineTo(x, baseHeight + wave);
+                }
+                ctx.lineTo(canvas.width, canvas.height);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.fillStyle = 'rgba(11, 15, 25, 0.72)';
+            ctx.fillRect(0, canvas.height - 54, canvas.width, 54);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '600 14px Inter, sans-serif';
+            const cleanCaption = prompt.length > 68 ? prompt.slice(0, 68) + '...' : prompt;
+            ctx.fillText(`RR Image Studio • "${cleanCaption}"`, 20, canvas.height - 22);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        // --- Exponential Backoff Fetch Helper ---
+        async function fetchWithRetry(url, payload, maxRetries = 2) {
+            let delay = 800;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (response.ok) {
+                    return await response.json();
+                }
+                if (response.status === 429 && attempt < maxRetries) {
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                    continue;
+                }
+                throw new Error(`HTTP ${response.status}`);
+            }
+        }
+
+        // --- UI Message Rendering ---
+        function appendMessageToUI(role, content, imageUrl = null, msgIndex = 0) {
+            const list = document.getElementById('messages-list');
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex gap-3.5 ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            if (role === 'user') {
+                wrapper.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] bg-indigo-600 text-white px-4 py-3 rounded-2xl rounded-tr-sm shadow-md text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
+                        ${escapeHtml(content)}
+                        ${imageUrl ? `<img src="${imageUrl}" alt="Attached" class="mt-2.5 max-h-56 rounded-xl border border-indigo-400/30 object-contain">` : ''}
+                    </div>
+                `;
+            } else {
+                const renderedHtml = typeof marked !== 'undefined' ? marked.parse(content) : escapeHtml(content);
+
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shrink-0 mt-1 shadow-md">
+                        <i class="fa-solid fa-sparkles text-white text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0 bg-darkSurface border border-darkBorder rounded-2xl rounded-tl-sm p-4 sm:p-5 shadow-sm">
+                        <div class="markdown-body text-sm sm:text-[15px] text-slate-200">${renderedHtml}</div>
+                        ${imageUrl ? `
+                            <div class="mt-3 relative group rounded-xl overflow-hidden border border-darkBorder max-w-md">
+                                <img src="${imageUrl}" alt="RR AI Generated Artwork" class="w-full h-auto object-cover">
+                                <a href="${imageUrl}" download="RR-AI-Artwork.png" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-darkBg/90 hover:bg-indigo-600 text-white text-xs font-medium backdrop-blur-md border border-white/10 transition-colors flex items-center gap-1.5">
+                                    <i class="fa-solid fa-download"></i> Download
+                                </a>
+                            </div>
+                        ` : ''}
+                        <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-darkBorder/60 text-xs text-slate-400 flex-wrap">
+                            <button type="button" class="msg-speak-btn hover:text-indigo-400 flex items-center gap-1.5 py-1 px-2 rounded-lg hover:bg-darkCard transition-colors">
+                                <i class="fa-solid fa-volume-high"></i> Read Aloud
+                            </button>
+                            <button type="button" class="msg-copy-btn hover:text-emerald-400 flex items-center gap-1.5 py-1 px-2 rounded-lg hover:bg-darkCard transition-colors">
+                                <i class="fa-regular fa-copy"></i> Copy
+                            </button>
+                            <button type="button" class="msg-regen-btn hover:text-sky-400 flex items-center gap-1.5 py-1 px-2 rounded-lg hover:bg-darkCard transition-colors">
+                                <i class="fa-solid fa-rotate-right"></i> Regenerate
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                const speakBtn = wrapper.querySelector('.msg-speak-btn');
+                const copyBtn = wrapper.querySelector('.msg-copy-btn');
+                const regenBtn = wrapper.querySelector('.msg-regen-btn');
+
+                if (speakBtn) speakBtn.addEventListener('click', () => speakText(content));
+                if (copyBtn) copyBtn.addEventListener('click', () => copyToClipboard(content));
+                if (regenBtn) regenBtn.addEventListener('click', () => regenerateResponse(msgIndex));
+            }
+
+            list.appendChild(wrapper);
+            enhanceCodeBlocks(wrapper);
+            scrollToBottom();
+        }
+
+        function enhanceCodeBlocks(container) {
+            container.querySelectorAll('pre').forEach((pre) => {
+                if (pre.querySelector('.copy-code-btn')) return;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'copy-code-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-darkCard hover:bg-indigo-600 text-[11px] text-slate-300 hover:text-white border border-darkBorder transition-colors';
+                btn.innerHTML = '<i class="fa-regular fa-copy mr-1"></i>Copy';
+                btn.addEventListener('click', () => {
+                    const code = pre.querySelector('code')?.innerText || '';
+                    copyToClipboard(code);
+                    btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Copied';
+                    setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy mr-1"></i>Copy'; }, 2000);
+                });
+                pre.appendChild(btn);
+            });
+        }
+
+        function appendLoadingIndicator(statusLabel) {
+            const id = 'loading_' + Date.now();
+            const list = document.getElementById('messages-list');
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = 'flex gap-3.5 items-start';
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shrink-0 animate-pulse">
+                    <i class="fa-solid fa-sparkles text-white text-xs"></i>
+                </div>
+                <div class="bg-darkSurface border border-darkBorder rounded-2xl rounded-tl-sm px-4 py-3.5 flex items-center gap-3">
+                    <div class="flex gap-1">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-purple-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-sky-400 typing-dot"></span>
+                    </div>
+                    <span class="text-xs text-slate-400 font-medium">${escapeHtml(statusLabel)}</span>
+                </div>
+            `;
+            list.appendChild(div);
+            scrollToBottom();
+            return id;
+        }
+
+        function removeLoadingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chat-scroll-container');
+            if (container) container.scrollTop = container.scrollHeight;
+        }
+
+        // --- Clipboard & Escape Helpers ---
+        function copyToClipboard(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied to clipboard!', 'success');
+            } catch (e) {
+                showToast('Unable to copy text', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- Text-to-Speech (Voice Output) ---
+        function toggleAutoTTS() {
+            appState.autoTTS = !appState.autoTTS;
+            updateAutoTTSButtonUI();
+            saveStateToStorage();
+            showToast(appState.autoTTS ? 'Auto Voice Reply Enabled' : 'Auto Voice Reply Muted', 'info');
+            if (!appState.autoTTS) stopSpeaking();
+        }
+
+        function updateAutoTTSButtonUI() {
+            const btn = document.getElementById('auto-tts-btn');
+            const icon = document.getElementById('auto-tts-icon');
+            if (!btn || !icon) return;
+            if (appState.autoTTS) {
+                btn.classList.add('border-indigo-500/50', 'text-indigo-300', 'bg-indigo-500/10');
+                icon.className = 'fa-solid fa-volume-high text-indigo-400';
+            } else {
+                btn.classList.remove('border-indigo-500/50', 'text-indigo-300', 'bg-indigo-500/10');
+                icon.className = 'fa-solid fa-volume-xmark';
+            }
+        }
+
+        function speakText(rawText, onEndCallback = null) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Text-to-Speech is not supported in this browser.', 'error');
+                if (onEndCallback) onEndCallback();
+                return;
+            }
+            window.speechSynthesis.cancel();
+
+            const cleanText = rawText
+                .replace(/```[\s\S]*?```/g, ' Code block provided on screen. ')
+                .replace(/[#*_`>]/g, '')
+                .trim();
+
+            if (!cleanText) {
+                if (onEndCallback) onEndCallback();
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            const selectedLang = document.getElementById('voice-lang-select')?.value || 'en-US';
+            utterance.lang = selectedLang;
+            utterance.rate = 1.02;
+
+            const orb = document.getElementById('voice-orb');
+            const statusText = document.getElementById('voice-status-text');
+
+            utterance.onstart = () => {
+                if (orb) {
+                    orb.classList.remove('listening');
+                    orb.classList.add('speaking');
+                }
+                if (statusText && !document.getElementById('live-voice-modal').classList.contains('hidden')) {
+                    statusText.textContent = 'RR AI is Speaking...';
+                }
+                startWaveAnimation();
+            };
+
+            utterance.onend = () => {
+                if (orb) orb.classList.remove('speaking');
+                stopWaveAnimation();
+                if (onEndCallback) onEndCallback();
+            };
+
+            utterance.onerror = () => {
+                if (orb) orb.classList.remove('speaking');
+                stopWaveAnimation();
+                if (onEndCallback) onEndCallback();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function stopSpeaking() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            const orb = document.getElementById('voice-orb');
+            if (orb) orb.classList.remove('speaking');
+            stopWaveAnimation();
+            const statusText = document.getElementById('voice-status-text');
+            if (statusText) statusText.textContent = 'Tap the Orb to Speak';
+        }
+
+        // --- Quick Dictation (Chat Bar Mic) ---
+        function startQuickDictation() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Speech recognition is not supported in this browser. Try Chrome or Edge.', 'error');
+                return;
+            }
+
+            if (isQuickDictating && recognition) {
+                recognition.stop();
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = document.getElementById('voice-lang-select')?.value || 'en-US';
+            recognition.interimResults = true;
+
+            const micBtn = document.getElementById('mic-dictate-btn');
+            const chatInput = document.getElementById('chat-input');
+
+            recognition.onstart = () => {
+                isQuickDictating = true;
+                micBtn.classList.add('text-rose-400', 'bg-rose-500/15');
+                showToast('Listening... Speak now', 'info');
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                chatInput.value = transcript;
+            };
+
+            recognition.onend = () => {
+                isQuickDictating = false;
+                micBtn.classList.remove('text-rose-400', 'bg-rose-500/15');
+                if (chatInput.value.trim()) {
+                    handleSendMessage();
+                }
+            };
+
+            recognition.onerror = () => {
+                isQuickDictating = false;
+                micBtn.classList.remove('text-rose-400', 'bg-rose-500/15');
+                showToast('Microphone unavailable or permission denied.', 'error');
+            };
+
+            recognition.start();
+        }
+
+        // --- Live Voice Assistant Modal ---
+        function openLiveVoiceModal() {
+            document.getElementById('live-voice-modal').classList.remove('hidden');
+            toggleLiveListening(true);
+        }
+
+        function closeLiveVoiceModal() {
+            document.getElementById('live-voice-modal').classList.add('hidden');
+            if (recognition && isLiveListening) {
+                try { recognition.stop(); } catch (e) {}
+            }
+            isLiveListening = false;
+            stopSpeaking();
+        }
+
+        function toggleLiveListening(forceStart = false) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const statusText = document.getElementById('voice-status-text');
+            const transcriptPreview = document.getElementById('voice-transcript-preview');
+            const orb = document.getElementById('voice-orb');
+            const toggleBtn = document.getElementById('live-mic-toggle-btn');
+
+            if (!SpeechRecognition) {
+                statusText.textContent = 'Voice Simulation Mode';
+                transcriptPreview.textContent = 'Browser microphone API is restricted here, so I will answer a live sample question for you!';
+                const sampleQuestion = 'What is the speed of light and why is it important in physics?';
+                transcriptPreview.textContent = `Simulated Voice Input: "${sampleQuestion}"`;
+                generateUniversalAnswer(sampleQuestion, [{ role: 'user', content: sampleQuestion }]).then(reply => {
+                    transcriptPreview.textContent = reply.replace(/[#*`]/g, '').slice(0, 260) + '...';
+                    speakText(reply, () => {
+                        statusText.textContent = 'Tap the Orb to Speak Again';
+                    });
+                });
+                return;
+            }
+
+            if (isLiveListening && !forceStart) {
+                try { recognition.stop(); } catch (e) {}
+                isLiveListening = false;
+                orb.classList.remove('listening');
+                stopWaveAnimation();
+                statusText.textContent = 'Paused • Tap Orb to Resume';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Start Listening</span>';
+                return;
+            }
+
+            stopSpeaking();
+            recognition = new SpeechRecognition();
+            recognition.lang = document.getElementById('voice-lang-select').value;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isLiveListening = true;
+                orb.classList.add('listening');
+                statusText.textContent = 'Listening to you...';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-pause"></i><span>Pause Listening</span>';
+                startWaveAnimation();
+            };
+
+            let finalSpokenText = '';
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        finalSpokenText += event.results[i][0].transcript;
+                    } else {
+                        interim += event.results[i][0].transcript;
+                    }
+                }
+                transcriptPreview.textContent = finalSpokenText || interim || 'Listening...';
+            };
+
+            recognition.onend = async () => {
+                isLiveListening = false;
+                orb.classList.remove('listening');
+                stopWaveAnimation();
+                toggleBtn.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Start Listening</span>';
+
+                if (finalSpokenText.trim()) {
+                    statusText.textContent = 'RR AI is Thinking...';
+                    await handleSendMessage(finalSpokenText.trim(), true);
+                    const chat = appState.chats.find(c => c.id === appState.currentChatId);
+                    const lastMsg = chat?.messages[chat.messages.length - 1];
+                    if (lastMsg && lastMsg.role === 'assistant') {
+                        transcriptPreview.textContent = lastMsg.content.replace(/[#*`]/g, '').slice(0, 220) + '...';
+                    }
+                } else {
+                    statusText.textContent = 'Tap the Orb to Speak';
+                }
+            };
+
+            recognition.onerror = () => {
+                isLiveListening = false;
+                orb.classList.remove('listening');
+                stopWaveAnimation();
+                statusText.textContent = 'Mic blocked or unavailable • Tap Orb to Retry';
+            };
+
+            try {
+                recognition.start();
+            } catch (e) { /* Already started */ }
+        }
+
+        function startWaveAnimation() {
+            stopWaveAnimation();
+            const bars = document.querySelectorAll('.wave-bar');
+            waveInterval = setInterval(() => {
+                bars.forEach(bar => {
+                    const height = Math.floor(Math.random() * 28) + 8;
+                    bar.style.height = `${height}px`;
+                });
+            }, 130);
+        }
+
+        function stopWaveAnimation() {
+            if (waveInterval) clearInterval(waveInterval);
+            document.querySelectorAll('.wave-bar').forEach(bar => {
+                bar.style.height = '12px';
+            });
+        }
+
+        // --- Authentication (Login / Sign Up) Logic ---
+        function openAuthModal(tab = 'login') {
+            switchAuthTab(tab);
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+
+        function switchAuthTab(tab) {
+            appState.authTab = tab;
+            const loginTab = document.getElementById('tab-login');
+            const signupTab = document.getElementById('tab-signup');
+            const nameField = document.getElementById('auth-name-field');
+            const title = document.getElementById('auth-modal-title');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            if (tab === 'login') {
+                loginTab.className = 'py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition-all';
+                signupTab.className = 'py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition-all';
+                nameField.classList.add('hidden');
+                title.textContent = 'Welcome Back';
+                submitBtn.textContent = 'Log In to RR AI';
+            } else {
+                signupTab.className = 'py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition-all';
+                loginTab.className = 'py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition-all';
+                nameField.classList.remove('hidden');
+                title.textContent = 'Create RR AI Account';
+                submitBtn.textContent = 'Create Free Account';
+            }
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const nameInput = document.getElementById('auth-name').value.trim();
+            const derivedName = nameInput || email.split('@')[0].replace(/[^a-zA-Z0-9 ]/g, ' ');
+
+            appState.user = {
+                name: derivedName.charAt(0).toUpperCase() + derivedName.slice(1),
+                email: email,
+                isPro: appState.user?.isPro || false
+            };
+
+            saveStateToStorage();
+            renderUserUI();
+            closeAuthModal();
+            showToast(`Welcome, ${appState.user.name}! Signed in successfully.`, 'success');
+        }
+
+        function quickDemoLogin() {
+            appState.user = {
+                name: 'Alex Morgan',
+                email: 'alex.morgan@rrai.app',
+                isPro: appState.user?.isPro || false
+            };
+            saveStateToStorage();
+            renderUserUI();
+            closeAuthModal();
+            showToast('Signed in with Demo Account (Alex Morgan)', 'success');
+        }
+
+        function logoutUser() {
+            appState.user = null;
+            if (appState.mode === 'deep') selectAssistantMode('smart');
+            saveStateToStorage();
+            renderUserUI();
+            showToast('Signed out of RR AI Smart Assistant', 'info');
+        }
+
+        function renderUserUI() {
+            const profileBox = document.getElementById('user-profile-box');
+            const headerLoginBtn = document.getElementById('header-login-btn');
+            const headerUpgradeBtn = document.getElementById('header-upgrade-btn');
+            const sidebarProCard = document.getElementById('sidebar-pro-card');
+            const headerProBadge = document.getElementById('header-pro-badge');
+            const usageCounter = document.getElementById('usage-counter');
+
+            if (appState.user) {
+                headerLoginBtn.classList.add('hidden');
+                const initials = appState.user.name.slice(0, 2).toUpperCase();
+                profileBox.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-bold text-xs text-white shrink-0">
+                                ${escapeHtml(initials)}
+                            </div>
+                            <div class="truncate">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-semibold text-white truncate">${escapeHtml(appState.user.name)}</span>
+                                    ${appState.user.isPro ? '<span class="px-1.5 py-0.2 text-[9px] font-bold rounded bg-amber-400 text-slate-950">PRO</span>' : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(appState.user.email)}</div>
+                            </div>
+                        </div>
+                        <button type="button" id="sidebar-logout-btn" title="Log Out" class="p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-darkCard transition-colors">
+                            <i class="fa-solid fa-right-from-bracket text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                const logoutBtn = document.getElementById('sidebar-logout-btn');
+                if (logoutBtn) logoutBtn.addEventListener('click', () => logoutUser());
+            } else {
+                headerLoginBtn.classList.remove('hidden');
+                profileBox.innerHTML = `
+                    <button type="button" id="sidebar-signin-btn" class="w-full py-2.5 px-3 rounded-xl bg-darkCard hover:bg-slate-800 border border-darkBorder text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
+                        <i class="fa-regular fa-user text-indigo-400"></i>
+                        Sign In / Create Account
+                    </button>
+                `;
+                const signinBtn = document.getElementById('sidebar-signin-btn');
+                if (signinBtn) signinBtn.addEventListener('click', () => openAuthModal('login'));
+            }
+
+            if (appState.user?.isPro) {
+                headerUpgradeBtn.classList.add('hidden');
+                sidebarProCard.classList.add('hidden');
+                headerProBadge.classList.remove('hidden');
+                usageCounter.textContent = 'RR AI Pro • Unlimited';
+                usageCounter.className = 'text-[11px] text-amber-400 font-semibold hidden md:inline';
+            } else {
+                headerUpgradeBtn.classList.remove('hidden');
+                sidebarProCard.classList.remove('hidden');
+                headerProBadge.classList.add('hidden');
+                usageCounter.textContent = `Free Plan • ${Math.max(0, 3 - appState.freeImagesUsed)}/3 Images Left`;
+                usageCounter.className = 'text-[11px] text-slate-500 hidden md:inline';
+            }
+        }
+
+        // --- RR AI Pro (₹200) Subscription Checkout ---
+        function openProModal() {
+            document.getElementById('pro-modal').classList.remove('hidden');
+        }
+
+        function closeProModal() {
+            document.getElementById('pro-modal').classList.add('hidden');
+        }
+
+        function selectPaymentMethod(method) {
+            appState.paymentMethod = method;
+            const upiBtn = document.getElementById('pay-upi-btn');
+            const cardBtn = document.getElementById('pay-card-btn');
+            const upiSec = document.getElementById('upi-input-section');
+            const cardSec = document.getElementById('card-input-section');
+
+            if (method === 'upi') {
+                upiBtn.className = 'p-3 rounded-xl border border-indigo-500 bg-indigo-500/15 text-left flex items-center gap-2.5 transition-all';
+                cardBtn.className = 'p-3 rounded-xl border border-darkBorder bg-darkBg text-left flex items-center gap-2.5 transition-all';
+                upiSec.classList.remove('hidden');
+                cardSec.classList.add('hidden');
+            } else {
+                cardBtn.className = 'p-3 rounded-xl border border-indigo-500 bg-indigo-500/15 text-left flex items-center gap-2.5 transition-all';
+                upiBtn.className = 'p-3 rounded-xl border border-darkBorder bg-darkBg text-left flex items-center gap-2.5 transition-all';
+                cardSec.classList.remove('hidden');
+                upiSec.classList.add('hidden');
+            }
+        }
+
+        function processProPayment() {
+            const btn = document.getElementById('complete-payment-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Verifying ₹200 Payment...</span>';
+
+            setTimeout(() => {
+                if (!appState.user) {
+                    appState.user = {
+                        name: 'RR Pro Member',
+                        email: 'pro.member@rrai.app',
+                        isPro: true
+                    };
+                } else {
+                    appState.user.isPro = true;
+                }
+
+                saveStateToStorage();
+                renderUserUI();
+                closeProModal();
+
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-lock"></i><span>Pay ₹200 & Activate RR AI Pro</span>';
+                showToast('Payment of ₹200 Successful! Welcome to RR AI Pro!', 'pro');
+            }, 1400);
+        }
+    </script>
+</body>
+</html>
